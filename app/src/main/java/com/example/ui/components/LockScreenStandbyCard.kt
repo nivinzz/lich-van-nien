@@ -5,6 +5,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.os.PowerManager
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -37,6 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -66,6 +68,16 @@ fun LockScreenStandbyCard(
                 Manifest.permission.POST_NOTIFICATIONS
             ) == PackageManager.PERMISSION_GRANTED
 
+    fun checkListener(): Boolean =
+        NotificationManagerCompat.getEnabledListenerPackages(context).contains(context.packageName)
+
+    fun checkBatteryFree(): Boolean =
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.M ||
+            (context.getSystemService(android.content.Context.POWER_SERVICE) as? PowerManager)
+                ?.isIgnoringBatteryOptimizations(context.packageName) == true
+
+    var keepAliveGranted by remember { mutableStateOf(checkListener()) }
+    var batteryFree by remember { mutableStateOf(checkBatteryFree()) }
     var canDrawOverlays by remember { mutableStateOf(checkOverlay()) }
     var hasNotifPermission by remember { mutableStateOf(checkNotif()) }
     var switchChecked by remember(lockscreenEnabled) {
@@ -77,6 +89,8 @@ fun LockScreenStandbyCard(
             if (event == Lifecycle.Event.ON_RESUME) {
                 canDrawOverlays = checkOverlay()
                 hasNotifPermission = checkNotif()
+                keepAliveGranted = checkListener()
+                batteryFree = checkBatteryFree()
                 val actualFlag = ThemePreferencesRepository.isLockscreenFlagActive(context)
                 switchChecked = actualFlag
                 if (actualFlag != lockscreenEnabled) {
@@ -212,6 +226,50 @@ fun LockScreenStandbyCard(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text("Cho phép hiển thị trên màn hình khóa")
+            }
+        }
+
+        if (switchChecked && !keepAliveGranted) {
+            Spacer(Modifier.height(10.dp))
+            Text(
+                text = "Để vuốt tắt app vẫn luôn hiện khi bật/tắt nguồn: cấp quyền \"Truy cập thông báo\" cho Lịch Vạn Niên (app không đọc thông báo nào, chỉ để hệ thống tự gọi dậy app).",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(6.dp))
+            Button(
+                onClick = {
+                    context.startActivity(
+                        Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    )
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("lockscreen_keepalive_button")
+            ) {
+                Text("Cấp quyền chạy ngầm bền vững")
+            }
+        }
+
+        if (switchChecked && !batteryFree && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            Spacer(Modifier.height(6.dp))
+            OutlinedButton(
+                onClick = {
+                    runCatching {
+                        context.startActivity(
+                            Intent(
+                                Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                                Uri.parse("package:${context.packageName}")
+                            ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        )
+                    }
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("lockscreen_battery_button")
+            ) {
+                Text("Không hạn chế pin cho app")
             }
         }
 

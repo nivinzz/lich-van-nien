@@ -247,7 +247,7 @@ object LockScreenOverlayFallback {
             column.addView(clockView)
             column.addView(solarView)
             column.addView(lunarPill)
-            column.addView(infoCard, cardParams)
+            // Clean standby: day details card is only shown inside the app
 
             val hasOwnerInfo = snapshot.showOwnerInfo &&
                 (snapshot.ownerDisplayName.isNotBlank() || snapshot.ownerSubtitle.isNotBlank())

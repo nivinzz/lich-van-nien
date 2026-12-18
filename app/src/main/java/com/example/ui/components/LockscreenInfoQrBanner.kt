@@ -43,7 +43,8 @@ fun LockscreenInfoQrBanner(
     config: ThemeConfig,
     modifier: Modifier = Modifier,
     qrSize: Dp = 88.dp,
-    separateQrCard: Boolean = false
+    separateQrCard: Boolean = false,
+    includeOwnerInfo: Boolean = true
 ) {
     val hasOwnerInfo = config.showOwnerInfo &&
         (config.ownerDisplayName.isNotBlank() || config.ownerSubtitle.isNotBlank())
@@ -66,7 +67,7 @@ fun LockscreenInfoQrBanner(
             modifier = modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            if (hasOwnerInfo) {
+            if (hasOwnerInfo && includeOwnerInfo) {
                 ThemedCard(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -310,6 +311,45 @@ fun LockscreenInfoQrBanner(
                     }
                 }
             }
+        }
+    }
+}
+
+/** Owner name + subtitle, centered text with no card (used in the middle of the clean standby screen). */
+@Composable
+fun LockscreenOwnerInfoCentered(
+    config: ThemeConfig,
+    modifier: Modifier = Modifier
+) {
+    val hasName = config.ownerDisplayName.isNotBlank()
+    val hasSub = config.ownerSubtitle.isNotBlank()
+    if (!config.showOwnerInfo || (!hasName && !hasSub)) return
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag("lockscreen_owner_info_center"),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        if (hasName) {
+            Text(
+                text = config.ownerDisplayName,
+                style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = MaterialTheme.colorScheme.primary,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        if (hasSub) {
+            Text(
+                text = config.ownerSubtitle,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }

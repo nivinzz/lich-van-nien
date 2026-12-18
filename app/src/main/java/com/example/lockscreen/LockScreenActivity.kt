@@ -67,6 +67,7 @@ import com.example.calendar.VietnameseLunarCalendar
 import com.example.data.local.TaskEntity
 import com.example.data.preferences.AppThemePreset
 import com.example.ui.components.LockscreenInfoQrBanner
+import com.example.ui.components.LockscreenOwnerInfoCentered
 import com.example.ui.components.ThemedBackdrop
 import com.example.ui.components.ThemedCard
 import com.example.ui.theme.FontDefinitions
@@ -380,118 +381,28 @@ private fun LockScreenStandbyContent(
                     }
                 }
 
-                // Middle: Day Details + Today's Tasks + Owner Info / QR Banner
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                // Middle: clean standby screen — only owner info (if enabled), centered
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                    contentAlignment = Alignment.Center
                 ) {
-                    ThemedCard(
-                        modifier = Modifier.fillMaxWidth(),
-                        highlightBorder = true
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = "Ngày ${dayInfo.dayCanChi}",
-                                style = MaterialTheme.typography.titleMedium,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                            Text(
-                                text = if (dayInfo.isHoangDaoDay) "Hoàng Đạo" else "Hắc Đạo",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            text = "Tiết ${dayInfo.solarTerm.name} • Trực ${dayInfo.truc.name} • ${dayInfo.dayNapAm}",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Spacer(Modifier.height(6.dp))
-                        val activeGood = dayInfo.auspiciousHours.firstOrNull { it.isCurrentHour }
-                        Text(
-                            text = if (activeGood != null) {
-                                "Đang trong giờ Hoàng Đạo: ${activeGood.chiName} (${activeGood.timeRangeLabel})"
-                            } else {
-                                "Giờ Hoàng Đạo: " + dayInfo.auspiciousHours.take(3).joinToString(", ") {
-                                    "${it.chiName} (${it.startHour}-${it.endHour}h)"
-                                }
-                            },
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-
-                    ThemedCard(
-                        modifier = Modifier.fillMaxWidth(),
-                        contentPadding = PaddingValues(14.dp)
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.NotificationsActive,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Text(
-                                text = "Công việc hôm nay (${todayTasks.size})",
-                                style = MaterialTheme.typography.titleMedium
-                            )
-                        }
-                        Spacer(Modifier.height(6.dp))
-                        if (todayTasks.isEmpty()) {
-                            Text(
-                                text = "Không có lịch hẹn tồn đọng trong hôm nay.",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        } else {
-                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                todayTasks.forEach { task ->
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Text(
-                                            text = "• ${task.title}",
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                            modifier = Modifier.weight(1f)
-                                        )
-                                        Spacer(Modifier.width(8.dp))
-                                        Text(
-                                            text = String.format("%02d:%02d", task.hour, task.minute),
-                                            style = MaterialTheme.typography.labelMedium,
-                                            color = MaterialTheme.colorScheme.primary
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    LockscreenInfoQrBanner(
-                        config = themeCfg,
-                        qrSize = 150.dp,
-                        separateQrCard = true
-                    )
+                    LockscreenOwnerInfoCentered(config = themeCfg)
                 }
 
-                // Bottom: Open Full App + Swipe Up Handle
+                // Bottom: QR (if enabled) + Open Full App + Swipe Up Handle
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
+                    LockscreenInfoQrBanner(
+                        config = themeCfg,
+                        qrSize = 170.dp,
+                        separateQrCard = true,
+                        includeOwnerInfo = false
+                    )
                     FilledTonalButton(
                         onClick = onOpenMainApp,
                         modifier = Modifier.testTag("lockscreen_open_app_button")
